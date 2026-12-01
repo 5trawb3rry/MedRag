@@ -1,0 +1,5 @@
+Claim Processing
+
+Claims are processed after successful submission.
+Rejected claims must be reviewed to identify the rejection reason.
+Corrected claims can be resubmitted after necessary adjustments.

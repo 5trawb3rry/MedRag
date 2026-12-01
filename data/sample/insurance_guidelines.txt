@@ -1,0 +1,5 @@
+Insurance Guidelines
+
+Insurance eligibility must be verified before claim submission.
+Coverage details should be checked against the patient's insurance plan.
+Authorization may be required for certain medical procedures.

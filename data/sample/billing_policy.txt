@@ -1,0 +1,5 @@
+Billing Policy
+
+All insurance claims must be reviewed before submission.
+Incomplete claims must be returned for correction.
+Claims should contain accurate patient and insurance information.
