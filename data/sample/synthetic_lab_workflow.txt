@@ -1,0 +1,9 @@
+Synthetic training scenario: A fictional teaching laboratory receives sample
+containers labeled with invented tracking codes. A technician checks that each
+label matches the practice manifest, records the arrival time, and places the
+container in the designated training rack. If a label is unreadable or a
+container is damaged, the item is held for supervisor review rather than
+processed. At the end of the exercise, the technician records each status in a
+mock inventory log and confirms that the rack count matches the manifest. No
+real samples or patient information are used. This scenario is for software
+testing and does not provide medical or laboratory guidance.

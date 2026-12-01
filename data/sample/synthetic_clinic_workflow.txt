@@ -1,0 +1,9 @@
+Synthetic training scenario: A fictional community clinic uses a daily intake
+queue to organize appointment requests. Staff assign each request an invented
+case code, record the requested service category, and confirm a preferred
+appointment window. The queue contains no real names, contact details, or
+patient records. Before a visit, staff check that the administrative forms are
+present and route incomplete forms to a review list. After the visit, the
+fictional case code is marked complete and the record is filed in a training
+workspace. This example describes an invented office workflow and is not
+medical advice.
