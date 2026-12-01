@@ -32,6 +32,10 @@ Enter a whole number or type `d` at either prompt to use that setting's
 default. The overlap must be smaller than the selected chunk size. Calling
 `chunk_document()` directly without these arguments uses the same defaults.
 
+After chunking, `main.py` sends the chunks to the configured Sentence
+Transformer and prints the embedding matrix shape plus the first five values
+of each vector. The model may download its weights the first time it runs.
+
 For example, with a chunk size of 3 and an overlap of 1:
 
 ```text
