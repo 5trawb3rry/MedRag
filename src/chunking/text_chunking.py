@@ -1,8 +1,8 @@
 from uuid import uuid4
 
 
-DEFAULT_CHUNK_SIZE = 200
-DEFAULT_OVERLAP = 40
+DEFAULT_CHUNK_SIZE = 400
+DEFAULT_OVERLAP = 80
 
 
 def chunk_document(document, chunk_size=DEFAULT_CHUNK_SIZE, overlap=DEFAULT_OVERLAP):

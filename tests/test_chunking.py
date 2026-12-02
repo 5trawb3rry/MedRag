@@ -1,7 +1,9 @@
+import contextlib
+import io
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 
-from main import get_chunk_settings
+from main import get_chunk_settings, index_documents_with_progress
 from src.chunking.text_chunking import chunk_document
 
 
@@ -33,13 +35,13 @@ class ChunkDocumentTests(unittest.TestCase):
                 self.assertEqual(chunk_document({"content": content}), [])
 
     def test_default_chunk_size_and_overlap(self):
-        words = [f"word{index}" for index in range(250)]
+        words = [f"word{index}" for index in range(500)]
 
         chunks = chunk_document({"content": " ".join(words)})
 
         self.assertEqual(len(chunks), 2)
-        self.assertEqual(len(chunks[0]["content"].split()), 200)
-        self.assertEqual(len(chunks[1]["content"].split()), 90)
+        self.assertEqual(len(chunks[0]["content"].split()), 400)
+        self.assertEqual(len(chunks[1]["content"].split()), 180)
 
     def test_rejects_invalid_chunk_sizes(self):
         for chunk_size in (0, -1):
@@ -63,13 +65,27 @@ class ChunkDocumentTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     chunk_document({"content": "one two three"}, chunk_size=3, overlap=overlap)
 
-    def test_prompt_accepts_defaults(self):
-        with patch("builtins.input", side_effect=["d", "d"]):
-            self.assertEqual(get_chunk_settings(), (200, 40))
+    def test_chunk_settings_use_defaults(self):
+        self.assertEqual(get_chunk_settings(), (400, 80))
 
-    def test_prompt_reasks_for_overlap_outside_chunk_size(self):
-        with patch("builtins.input", side_effect=["20", "d", "5"]):
-            self.assertEqual(get_chunk_settings(), (20, 5))
+    def test_indexing_progress_reports_chunks_and_eta(self):
+        pipeline = Mock()
+        pipeline.index_documents.side_effect = lambda batch: len(batch)
+        documents = [{"content": str(index)} for index in range(5)]
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            indexed = index_documents_with_progress(
+                pipeline,
+                documents,
+                estimated_chunks=5,
+                batch_size=2,
+            )
+
+        self.assertEqual(indexed, 5)
+        self.assertEqual(pipeline.index_documents.call_count, 3)
+        self.assertIn("100.0%", output.getvalue())
+        self.assertIn("ETA", output.getvalue())
 
 
 if __name__ == "__main__":

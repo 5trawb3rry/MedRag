@@ -68,30 +68,30 @@ class EmbeddingModelTests(unittest.TestCase):
             embedding_model.generate_embeddings(["text", 1])
 
     def test_main_displays_embedding_shape_and_preview(self):
-        document = {
-            "filename": "sample.txt",
-            "content": "one two three",
-            "metadata": {"source": "sample.txt"},
-        }
-        embeddings = numpy.array(
-            [[0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
-             [0.6, 0.5, 0.4, 0.3, 0.2, 0.1]],
-            dtype=numpy.float32,
-        )
+        pipeline = MagicMock()
+        pipeline.query.return_value = [
+            {
+                "chunk": {
+                    "chunk_id": "chunk_001",
+                    "content": "Claims require verification.",
+                },
+                "score": 0.92,
+            }
+        ]
+        pipeline.prompt_builder.build.return_value = ("system", "prompt")
+        pipeline.llm_client.generate.return_value = "Verification is needed."
         output = io.StringIO()
 
-        with (
-            patch("main.get_chunk_settings", return_value=(2, 0)),
-            patch("main.load_all_txt", return_value=[document]),
-            patch("main.EmbeddingModel") as embedding_model_class,
-            contextlib.redirect_stdout(output),
-        ):
-            embedding_model_class.return_value.generate_embeddings.return_value = embeddings
-            main.main()
+        with contextlib.redirect_stdout(output):
+            main.process_question(pipeline, "What is required?", top_k=2)
 
         displayed = output.getvalue()
-        self.assertIn("Embedding matrix shape: (2, 6)", displayed)
-        self.assertIn("0.1000, 0.2000, 0.3000, 0.4000, 0.5000, ...", displayed)
+        pipeline.query.assert_called_once_with("What is required?", top_k=2)
+        pipeline.prompt_builder.build.assert_called_once()
+        pipeline.llm_client.generate.assert_called_once_with("prompt", "system")
+        self.assertIn("Retrieved 1 relevant chunks.", displayed)
+        self.assertNotIn("Claims require verification.", displayed)
+        self.assertIn("Answer:", displayed)
 
 
 class CosineSimilarityTests(unittest.TestCase):

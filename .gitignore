@@ -1,8 +1,9 @@
-<<<<<<< HEAD
 __pycache__/
 *.py[cod]
 .venv/
-=======
+/data/raw/
+/data/processed/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -226,4 +227,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
->>>>>>> ce3dce9f2291e9a94d3736b812c2336e2bf0fa0f
