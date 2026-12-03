@@ -165,6 +165,30 @@ class EmbeddingModelTests(unittest.TestCase):
         self.assertIn("Answer:", displayed)
 
 
+class TerminalColorTests(unittest.TestCase):
+    def test_colorize_adds_color_for_terminal_output(self):
+        with (
+            patch("main.os.getenv", return_value=None),
+            patch("main.sys.stdout") as stdout,
+        ):
+            stdout.isatty.return_value = True
+            result = main.colorize("RAG", "1;36")
+
+        self.assertEqual(result, "\033[1;36mRAG\033[0m")
+
+    def test_colorize_uses_plain_text_without_terminal_or_with_no_color(self):
+        with patch("main.sys.stdout") as stdout:
+            stdout.isatty.return_value = False
+            self.assertEqual(main.colorize("RAG", "1;36"), "RAG")
+
+        with (
+            patch("main.os.getenv", return_value="1"),
+            patch("main.sys.stdout") as stdout,
+        ):
+            stdout.isatty.return_value = True
+            self.assertEqual(main.colorize("RAG", "1;36"), "RAG")
+
+
 class CosineSimilarityTests(unittest.TestCase):
     def test_converts_sequences_and_computes_cosine_similarity(self):
         self.assertAlmostEqual(

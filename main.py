@@ -1,3 +1,5 @@
+import os
+import sys
 import time
 
 from src.chunking.text_chunking import DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP
@@ -17,6 +19,12 @@ SMALL_CSV_FILES = (
     "508 Version Version 44.1-New ICD-10-PCS.csv",
     "508 Version Version Version 44.1-New ICD-10-CM.csv",
 )
+
+
+def colorize(text, style):
+    if os.getenv("NO_COLOR") is not None or not sys.stdout.isatty():
+        return str(text)
+    return f"\033[{style}m{text}\033[0m"
 
 
 def _prompt_integer(label, default, minimum, maximum_exclusive=None):
@@ -45,16 +53,16 @@ def get_chunk_settings():
 
 
 def print_banner():
-    print("=" * 50)
-    print("          RAG TERMINAL INTERFACE")
-    print("=" * 50)
-    print("Type 'exit' or 'quit' to stop.")
+    print(colorize("=" * 50, "1;35"))
+    print(colorize("          RAG TERMINAL INTERFACE", "1;36"))
+    print(colorize("=" * 50, "1;35"))
+    print(colorize("Type 'exit' or 'quit' to stop.", "90"))
 
 
 def process_question(pipeline, question, top_k=3):
-    print("\n[1/4] Embedding question...")
+    print(colorize("\n[1/4] Embedding question...", "36"))
     results = pipeline.query(question, top_k=top_k)
-    print(f"[2/4] Retrieved {len(results)} relevant chunks.")
+    print(colorize(f"[2/4] Retrieved {len(results)} relevant chunks.", "1;36"))
     for index, result in enumerate(results, start=1):
         chunk = result["chunk"]
         metadata = chunk.get("metadata", {})
@@ -62,16 +70,21 @@ def process_question(pipeline, question, top_k=3):
         row_number = metadata.get("row_number")
         if row_number is not None:
             source = f"{source}, row {row_number}"
-        print(f"\n  Chunk {index} | score: {result['score']:.4f} | source: {source}")
-        print(f"  {chunk['content']}")
+        print(
+            colorize(
+                f"\n  Chunk {index} | score: {result['score']:.4f} | source: {source}",
+                "1;33",
+            )
+        )
+        print(colorize(f"  {chunk['content']}", "37"))
 
-    print("\n[3/4] Building the grounded prompt...")
+    print(colorize("\n[3/4] Building the grounded prompt...", "36"))
     system_prompt, prompt = pipeline.prompt_builder.build(question, results)
-    print("[4/4] Generating answer with LM Studio...")
+    print(colorize("[4/4] Generating answer with LM Studio...", "36"))
     answer = pipeline.llm_client.generate(prompt, system_prompt)
 
-    print("\nAnswer:")
-    print(answer)
+    print(colorize("\nAnswer:", "1;32"))
+    print(colorize(answer, "32"))
 
 
 def estimate_chunk_count(documents, chunk_size, overlap):
@@ -129,12 +142,15 @@ def index_documents_with_progress(
             remaining_chunks = max(estimated_chunks - indexed_chunks, 0)
             eta = format_duration(remaining_chunks / chunks_per_second)
         else:
-            eta = "calculating"
+            eta = "pondering"
 
         print(
-            f"\rIndexing [{bar}] {percent:5.1f}% | "
-            f"{indexed_chunks:,}/{estimated_chunks:,} chunks | "
-            f"elapsed {format_duration(elapsed)} | ETA {eta}",
+            colorize(
+                f"\rIndexing [{bar}] {percent:5.1f}% | "
+                f"{indexed_chunks:,}/{estimated_chunks:,} chunks | "
+                f"elapsed {format_duration(elapsed)} | ETA {eta}",
+                "36",
+            ),
             end="",
             flush=True,
         )
@@ -147,11 +163,14 @@ def main():
     print_banner()
     chunk_size, overlap = get_chunk_settings()
     print(
-        f"\nUsing defaults: {chunk_size} words per chunk, "
-        f"{overlap} words overlap."
+        colorize(
+            f"\nUsing defaults: {chunk_size} words per chunk, "
+            f"{overlap} words overlap.",
+            "90",
+        )
     )
 
-    print("\n[1/4] Loading documents...")
+    print(colorize("\n[1/4] Loading documents...", "36"))
     documents = load_all_documents("data/sample")
     processed_documents = load_all_documents("data/processed")
     csv_documents = load_all_documents("data/raw", file_names=SMALL_CSV_FILES)
@@ -166,13 +185,16 @@ def main():
         for document in documents
     )
     print(
-        f"  Loaded {len(documents)} documents: {pdf_count} PDFs, "
-        f"{csv_row_count} CSV rows, and {len(documents) - pdf_count - csv_row_count} text files."
+        colorize(
+            f"  Loaded {len(documents)} documents: {pdf_count} PDFs, "
+            f"{csv_row_count} CSV rows, and {len(documents) - pdf_count - csv_row_count} text files.",
+            "32",
+        )
     )
 
     estimated_chunks = estimate_chunk_count(documents, chunk_size, overlap)
-    print(f"[2/4] Estimated work: {estimated_chunks:,} chunks.")
-    print("  Progress and ETA update as batches finish.")
+    print(colorize(f"[2/4] Estimated work: {estimated_chunks:,} chunks.", "36"))
+    print(colorize("  Progress and ETA update as batches finish.", "90"))
 
     pipeline = RAGPipeline(chunk_size=chunk_size, overlap=overlap)
     total_chunks = index_documents_with_progress(
@@ -180,24 +202,24 @@ def main():
         documents,
         estimated_chunks,
     )
-    print(f"  Created and indexed {total_chunks} chunks.")
-    print("[3/4] Sentence Transformer ready.")
-    print("[4/4] Vector store ready.")
+    print(colorize(f"  Created and indexed {total_chunks} chunks.", "32"))
+    print(colorize("[3/4] Sentence Transformer ready.", "36"))
+    print(colorize("[4/4] Vector store ready.", "36"))
 
     while True:
-        print("\n" + "-" * 50)
-        question = input("Enter a question: ").strip()
+        print(colorize("\n" + "-" * 50, "90"))
+        question = input(colorize("Enter a question: ", "1;36")).strip()
         if question.lower() in {"exit", "quit"}:
-            print("Goodbye.")
+            print(colorize("Goodbye.", "32"))
             break
         if not question:
-            print("Please enter a question.")
+            print(colorize("Please enter a question.", "33"))
             continue
 
         try:
             process_question(pipeline, question, top_k=3)
         except (RuntimeError, TypeError, ValueError) as error:
-            print(f"\nError: {error}")
+            print(colorize(f"\nError: {error}", "1;31"))
 
 
 if __name__ == "__main__":
