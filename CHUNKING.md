@@ -37,6 +37,10 @@ estimated time remaining update after each indexing batch; the estimate is
 based on the indexing speed observed so far, so it becomes more useful as
 processing continues.
 
+The default Sentence Transformer is saved under `models/all-MiniLM-L6-v2` the
+first time it is loaded. Later runs load the local copy instead of downloading
+the model again. The `models/` directory is ignored by Git.
+
 For example, with a chunk size of 3 and an overlap of 1:
 
 ```text

@@ -55,6 +55,16 @@ def process_question(pipeline, question, top_k=3):
     print("\n[1/4] Embedding question...")
     results = pipeline.query(question, top_k=top_k)
     print(f"[2/4] Retrieved {len(results)} relevant chunks.")
+    for index, result in enumerate(results, start=1):
+        chunk = result["chunk"]
+        metadata = chunk.get("metadata", {})
+        source = chunk.get("filename") or metadata.get("source", "unknown source")
+        row_number = metadata.get("row_number")
+        if row_number is not None:
+            source = f"{source}, row {row_number}"
+        print(f"\n  Chunk {index} | score: {result['score']:.4f} | source: {source}")
+        print(f"  {chunk['content']}")
+
     print("\n[3/4] Building the grounded prompt...")
     system_prompt, prompt = pipeline.prompt_builder.build(question, results)
     print("[4/4] Generating answer with LM Studio...")
