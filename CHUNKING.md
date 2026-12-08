@@ -41,6 +41,15 @@ The default Sentence Transformer is saved under `models/all-MiniLM-L6-v2` the
 first time it is loaded. Later runs load the local copy instead of downloading
 the model again. The `models/` directory is ignored by Git.
 
+The indexed chunks and embeddings are also cached locally under
+`models/rag_index`. The cache fingerprint includes the source documents, chunk
+settings, and embedding model name. If any of these change, the application
+builds a new index; matching data reuses the saved embeddings on later runs.
+
+Retrieved context sent to the language model includes each source filename and,
+for CSV records, its row number. The prompt asks the model to cite the supplied
+`[Context N]` labels in its answer.
+
 For example, with a chunk size of 3 and an overlap of 1:
 
 ```text

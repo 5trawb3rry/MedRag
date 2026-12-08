@@ -40,3 +40,13 @@ def chunk_document(document, chunk_size=DEFAULT_CHUNK_SIZE, overlap=DEFAULT_OVER
         start = end - overlap
 
     return chunks
+
+
+def estimate_chunk_count(documents, chunk_size, overlap):
+    step = chunk_size - overlap
+    count = 0
+    for document in documents:
+        word_count = len(str(document.get("content", "")).split())
+        if word_count:
+            count += max(1, (word_count - overlap + step - 1) // step)
+    return count

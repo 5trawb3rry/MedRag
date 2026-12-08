@@ -5,6 +5,7 @@ SYSTEM_PROMPT = """You are a grounded retrieval assistant.
 
 Answer the user's question using only the supplied context.
 Do not invent facts or cite information that is absent from the context.
+When using context, cite its [Context N] label in the answer.
 If the context does not contain enough information, say:
 "The provided context does not contain enough information to answer that question."
 When the context defines an acronym, use that exact definition. Do not infer or
@@ -13,7 +14,7 @@ Do not provide individualized medical diagnoses, treatment plans, or medication
 instructions. Administrative coverage or billing information is not clinical
 guidance; clearly distinguish it from clinical care and say when the supplied
 documents do not contain a clinical treatment plan.
-Be concise, clear, and preserve important names, numbers, and qualifying details."""
+Be concise, clear, and preserve important names, numbers, and qualifying details. Answer in paragraph form, not bullet points, add some content to the answer"""
 
 
 class PromptBuilder:
@@ -33,7 +34,17 @@ class PromptBuilder:
             if not isinstance(content, str) or not content.strip():
                 raise ValueError("Each retrieved chunk must contain non-empty text.")
 
-            context_sections.append(f"[Context {index}]\n{content.strip()}")
+            metadata = chunk.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+            source = chunk.get("filename") or metadata.get("source")
+            row_number = metadata.get("row_number")
+            if source and row_number is not None:
+                source = f"{source}, row {row_number}"
+            source_label = f" | Source: {source}" if source else ""
+            context_sections.append(
+                f"[Context {index}{source_label}]\n{content.strip()}"
+            )
 
         if not context_sections:
             context = "No relevant context was retrieved."

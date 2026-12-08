@@ -2,23 +2,20 @@ import os
 import sys
 import time
 
-from src.chunking.text_chunking import DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP
+from config.settings import (
+    INDEX_CACHE_DIR,
+    PROCESSED_DATA_DIR,
+    RAW_DATA_DIR,
+    SAMPLE_DATA_DIR,
+    SMALL_CSV_FILES,
+)
+from src.chunking.text_chunking import (
+    DEFAULT_CHUNK_SIZE,
+    DEFAULT_OVERLAP,
+    estimate_chunk_count,
+)
 from src.ingestion.document_loader import load_all_documents
 from src.pipeline.rag_pipeline import RAGPipeline
-
-
-SMALL_CSV_FILES = (
-    "patients.csv",
-    "allergies.csv",
-    "careplans.csv",
-    "devices.csv",
-    "organizations.csv",
-    "payers.csv",
-    "providers.csv",
-    "supplies.csv",
-    "508 Version Version 44.1-New ICD-10-PCS.csv",
-    "508 Version Version Version 44.1-New ICD-10-CM.csv",
-)
 
 
 def colorize(text, style):
@@ -87,16 +84,6 @@ def process_question(pipeline, question, top_k=3):
     print(colorize(answer, "32"))
 
 
-def estimate_chunk_count(documents, chunk_size, overlap):
-    step = chunk_size - overlap
-    count = 0
-    for document in documents:
-        word_count = len(str(document.get("content", "")).split())
-        if word_count:
-            count += max(1, (word_count - overlap + step - 1) // step)
-    return count
-
-
 def format_duration(seconds):
     seconds = max(0, int(seconds))
     minutes, seconds = divmod(seconds, 60)
@@ -113,21 +100,17 @@ def index_documents_with_progress(
     documents,
     estimated_chunks,
     batch_size=128,
+    cache_dir=INDEX_CACHE_DIR,
 ):
     if batch_size <= 0:
         raise ValueError("batch_size must be greater than zero.")
 
     started_at = time.monotonic()
-    indexed_chunks = 0
-    total_documents = len(documents)
-    if not total_documents:
+    if not documents:
         print("Indexing: no documents to process.")
         return 0
 
-    for start in range(0, total_documents, batch_size):
-        batch = documents[start : start + batch_size]
-        indexed_chunks += pipeline.index_documents(batch)
-        elapsed = time.monotonic() - started_at
+    def report_progress(indexed_chunks, elapsed):
         if estimated_chunks > 0:
             progress = min(indexed_chunks / estimated_chunks, 1.0)
         else:
@@ -155,8 +138,24 @@ def index_documents_with_progress(
             flush=True,
         )
 
-    print()
-    return indexed_chunks
+    total_chunks = pipeline.index_documents(
+        documents,
+        cache_dir=cache_dir,
+        batch_size=batch_size,
+        progress_callback=report_progress,
+    )
+    if pipeline.index_cache_hit:
+        elapsed = time.monotonic() - started_at
+        print(
+            colorize(
+                f"Loaded cached index: {total_chunks:,} chunks "
+                f"({format_duration(elapsed)}).",
+                "32",
+            )
+        )
+    else:
+        print()
+    return total_chunks
 
 
 def main():
@@ -171,9 +170,9 @@ def main():
     )
 
     print(colorize("\n[1/4] Loading documents...", "36"))
-    documents = load_all_documents("data/sample")
-    processed_documents = load_all_documents("data/processed")
-    csv_documents = load_all_documents("data/raw", file_names=SMALL_CSV_FILES)
+    documents = load_all_documents(SAMPLE_DATA_DIR)
+    processed_documents = load_all_documents(PROCESSED_DATA_DIR)
+    csv_documents = load_all_documents(RAW_DATA_DIR, file_names=SMALL_CSV_FILES)
     documents.extend(processed_documents)
     documents.extend(csv_documents)
     pdf_count = sum(

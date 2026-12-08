@@ -70,7 +70,21 @@ class ChunkDocumentTests(unittest.TestCase):
 
     def test_indexing_progress_reports_chunks_and_eta(self):
         pipeline = Mock()
-        pipeline.index_documents.side_effect = lambda batch: len(batch)
+        pipeline.index_cache_hit = False
+
+        def fake_index_documents(
+            documents,
+            cache_dir,
+            batch_size,
+            progress_callback,
+        ):
+            indexed_chunks = 0
+            for start in range(0, len(documents), batch_size):
+                indexed_chunks += len(documents[start : start + batch_size])
+                progress_callback(indexed_chunks, 1.0)
+            return indexed_chunks
+
+        pipeline.index_documents.side_effect = fake_index_documents
         documents = [{"content": str(index)} for index in range(5)]
         output = io.StringIO()
 
@@ -83,7 +97,7 @@ class ChunkDocumentTests(unittest.TestCase):
             )
 
         self.assertEqual(indexed, 5)
-        self.assertEqual(pipeline.index_documents.call_count, 3)
+        pipeline.index_documents.assert_called_once()
         self.assertIn("100.0%", output.getvalue())
         self.assertIn("ETA", output.getvalue())
 
