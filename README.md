@@ -1,4 +1,4 @@
-# Local RAG Pipeline
+# MedRag
 
 ## Run the Streamlit chat interface
 
